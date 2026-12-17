@@ -62,3 +62,9 @@ node scripts/generate-timetables.mjs
 - 新サイトの全HTMLページはマーカーを検知した場合だけ案内ダイアログを表示する。ブラウザのアドレス欄からマーカーを消し、閉じたことを `localStorage` に記録して同じブラウザ環境では次回以降表示しない。保存が使えない場合のみ `sessionStorage` で同一タブ内の再表示を抑制する。直接アクセス時は表示しない。
 - PDFに直接転送された場合、ブラウザのPDFビューアにはHTMLのダイアログを表示できない。PDFリンクは同じパスで転送され、閲覧機能は維持する。
 - 切替前に旧サイト→新サイトの各HTML・PDFの転送、案内の閉じる動作、通常アクセスでは表示されないことを検証する。
+
+## 運用ルール
+
+- `assets/` 配下のファイルを変更したら、全HTMLのアセット参照のキャッシュバスター（`?v=...`）を必ず更新すること。
+- 祝日は `obus_2026_kosen.json` の `public_holidays` が単一ソースで、2030年まで収録済み。それ以降は各年追加すること。
+- CIの `verify-static-timetable`（`.github/workflows/verify-static-timetable.yml`）が静的HTMLとJSONの同期を検証すること。

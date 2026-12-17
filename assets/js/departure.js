@@ -16,16 +16,23 @@ const DESTINATION_DISPLAY={
   }
 };
 
-const HOLIDAYS=new Set([
-  "2026-01-01","2026-01-12","2026-02-11","2026-02-23","2026-03-20",
-  "2026-04-29","2026-05-03","2026-05-04","2026-05-05","2026-05-06",
-  "2026-07-20","2026-08-11","2026-09-21","2026-09-22","2026-09-23",
-  "2026-10-12","2026-11-03","2026-11-23",
-  "2027-01-01","2027-01-11","2027-02-11","2027-02-23","2027-03-21",
-  "2027-03-22","2027-04-29","2027-05-03","2027-05-04","2027-05-05",
-  "2027-07-19","2027-08-11","2027-09-20","2027-09-23","2027-10-11",
-  "2027-11-03","2027-11-23"
-]);
+const TIME_PATTERN=/^[0-9]{2}:[0-9]{2}$/;
+const JST_PARTS_FORMATTER=new Intl.DateTimeFormat("en-US",{
+  timeZone:"Asia/Tokyo",
+  year:"numeric",
+  month:"2-digit",
+  day:"2-digit",
+  hour:"2-digit",
+  minute:"2-digit",
+  second:"2-digit",
+  hourCycle:"h23"
+});
+const REVISION_EN_FORMATTER=new Intl.DateTimeFormat("en-US",{
+  timeZone:"Asia/Tokyo",
+  year:"numeric",
+  month:"long",
+  day:"numeric"
+});
 
 const clockRoot=document.querySelector("#clock");
 const todayRoot=document.querySelector("#today");
@@ -34,18 +41,21 @@ const noticeRoot=document.querySelector("#notice-text");
 const noticeCopy=document.querySelector("#notice-text-copy");
 const noticeTrack=document.querySelector("#notice-track");
 const revisionRoot=document.querySelector("#revision");
+const boardStatusRoot=document.querySelector("#board-status");
 let timetableData=null;
 let sortedTrips=[];
+let holidays=new Set();
 let lastDataRequestAt=0;
 let dataRefreshInFlight=null;
+let lastDeparturesKey="";
+let lastAnnounced="";
 
 main().catch(error=>{
   console.error(error);
-  renderError("発車時刻を読み込めませんでした。再読み込みしてください。");
+  renderError("発車時刻を読み込めませんでした。再読み込みしてください。",true);
 });
 
 async function main(){
-  await revalidateData(true);
   window.setInterval(update,REFRESH_MS);
   const onResume=()=>{
     if(document.hidden) return;
@@ -56,26 +66,38 @@ async function main(){
   window.addEventListener("pageshow",onResume);
   window.addEventListener("resize",updateNoticeSpeed);
   updateNoticeSpeed();
+
+  try{
+    await revalidateData(true);
+  }catch(error){
+    console.error(error);
+    renderError("発車時刻を読み込めませんでした。通信状況を確認して再読み込みしてください。",true);
+  }
 }
 
 async function revalidateData(force=false){
   if(dataRefreshInFlight) return dataRefreshInFlight;
   if(!force&&Date.now()-lastDataRequestAt<DATA_REVALIDATE_MS) return;
-  lastDataRequestAt=Date.now();
 
   const request=(async()=>{
     const loaded=await loadData();
     if(!Array.isArray(loaded?.[direction])) throw new Error("Invalid timetable data");
+    if(loaded[direction].some(trip=>!TIME_PATTERN.test(String(trip?.display_time??"")))){
+      throw new Error("Invalid display_time");
+    }
 
     const trips=loaded[direction]
       .slice()
       .sort((a,b)=>toMinutes(a.display_time)-toMinutes(b.display_time));
     timetableData=loaded;
     sortedTrips=trips;
+    holidays=new Set(loaded.public_holidays??[]);
+    lastDataRequestAt=Date.now();
 
     if(loaded.effective_from){
       revisionRoot.textContent=formatRevision(loaded.effective_from);
     }
+    lastDeparturesKey="";
     update();
   })();
 
@@ -104,23 +126,17 @@ function update(){
   const now=getJstParts(new Date());
   renderClock(now);
   renderNotice(now);
+
+  if(!timetableData) return;
+  const key=[now.year,now.month,now.day,now.hour,now.minute].join("-");
+  if(key===lastDeparturesKey) return;
+  lastDeparturesKey=key;
   renderDepartures(now);
 }
 
 function getJstParts(date){
-  const formatter=new Intl.DateTimeFormat("en-US",{
-    timeZone:"Asia/Tokyo",
-    year:"numeric",
-    month:"2-digit",
-    day:"2-digit",
-    hour:"2-digit",
-    minute:"2-digit",
-    second:"2-digit",
-    hourCycle:"h23"
-  });
-
   const parts={};
-  for(const part of formatter.formatToParts(date)){
+  for(const part of JST_PARTS_FORMATTER.formatToParts(date)){
     if(part.type!=="literal") parts[part.type]=part.value;
   }
 
@@ -205,9 +221,15 @@ function renderDepartures(now){
     return;
   }
 
+  const nextTime=upcoming[0].trip.display_time;
+  if(boardStatusRoot&&nextTime!==lastAnnounced){
+    lastAnnounced=nextTime;
+    boardStatusRoot.textContent="次の発車は"+nextTime+"です";
+  }
+
   const fragment=document.createDocumentFragment();
   for(const item of upcoming){
-    fragment.append(createDepartureRow(item,now));
+    fragment.append(createDepartureRow(item));
   }
   departuresRoot.replaceChildren(fragment);
 }
@@ -240,8 +262,8 @@ function findUpcoming(now){
 }
 
 function runsOnDate(trip,date){
-  const calendar=timetableData.calendars?.[trip.calendar_id];
-  if(!calendar) return true;
+  const calendar=timetableData?.calendars?.[trip.calendar_id];
+  if(!calendar) return false;
 
   const weekday=date.weekday===0?7:date.weekday;
   if(Array.isArray(calendar.weekdays)&&!calendar.weekdays.includes(weekday)) return false;
@@ -249,13 +271,13 @@ function runsOnDate(trip,date){
   const monthDay=String(date.month).padStart(2,"0")+"-"+String(date.day).padStart(2,"0");
   if(Array.isArray(calendar.excluded_month_days)&&calendar.excluded_month_days.includes(monthDay)) return false;
 
-  if(calendar.public_holidays===false&&HOLIDAYS.has(dateKey(date))) return false;
+  if(calendar.public_holidays===false&&holidays.has(dateKey(date))) return false;
 
   return true;
 }
 
-function createDepartureRow(item,now){
-  const {trip,serviceDate,dayOffset,departureMinutes}=item;
+function createDepartureRow(item){
+  const {trip,serviceDate,dayOffset}=item;
   const route=timetableData.routes?.[trip.route_id]??{};
   const stop=timetableData.stops?.[trip.college_stop_id]??{};
 
@@ -323,7 +345,7 @@ function createDepartureRow(item,now){
 
 function getMiddleDisplay(trip,stop){
   if(direction==="K2S"){
-    const boardingTime=trip.stop_calls?.[0]?.time??trip.display_time;
+    const boardingTime=trip.stop_calls?.find(call=>call.stop_id===trip.college_stop_id)?.time??trip.display_time;
     const walk=Number(trip.walk_minutes??stop.walk_minutes??0);
     return {
       primary:stop.name??trip.college_stop_id,
@@ -335,9 +357,13 @@ function getMiddleDisplay(trip,stop){
 
   if(trip.route_id==="kuwa"){
     const loop=trip.loop_direction==="right"?"右回り":"左回り";
+    const via=stop.name??trip.college_stop_id;
+    const walk=Number(trip.walk_minutes??stop.walk_minutes??0);
     return {
       primary:loop,
-      secondary:"高専正門経由"
+      secondary:walk>0
+        ?via+"で降車・徒歩約"+walk+"分"
+        :via+"で降車"
     };
   }
 
@@ -359,19 +385,32 @@ function formatRevision(value){
 
 function formatRevisionEnglish(value){
   const [year,month,day]=String(value).split("-").map(Number);
-  return new Intl.DateTimeFormat("en-US",{
-    timeZone:"Asia/Tokyo",
-    year:"numeric",
-    month:"long",
-    day:"numeric"
-  }).format(new Date(Date.UTC(year,month-1,day)));
+  return REVISION_EN_FORMATTER.format(new Date(Date.UTC(year,month-1,day)));
 }
 
-function renderError(message){
+function renderError(message,retryable=false){
   const paragraph=document.createElement("div");
   paragraph.className="empty-message";
   paragraph.textContent=message;
-  departuresRoot.replaceChildren(paragraph);
+
+  if(!retryable){
+    departuresRoot.replaceChildren(paragraph);
+    return;
+  }
+
+  const retry=document.createElement("button");
+  retry.type="button";
+  retry.className="retry-button";
+  retry.textContent="再読み込み";
+  retry.addEventListener("click",()=>{
+    retry.disabled=true;
+    revalidateData(true).catch(error=>{
+      console.error(error);
+      renderError(message,true);
+    });
+  });
+
+  departuresRoot.replaceChildren(paragraph,retry);
 }
 
 

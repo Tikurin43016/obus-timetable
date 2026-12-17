@@ -10,7 +10,7 @@
   --navy:#171a67;
   --taka:#202830;
   --joto:#d81424;
-  --kuwa:#007fb8;
+  --kuwa:#006a9e;
   --current:#e8ebff;
   font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN",Meiryo,system-ui,sans-serif;
 }
@@ -48,7 +48,9 @@ a{color:inherit}
 .trips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;column-gap:0;row-gap:2px;padding:2px 12px}
 .trip{display:flex;width:100%;min-width:0;height:24px;align-items:flex-end;justify-content:center;line-height:1;white-space:nowrap}
 .trip.has-stop{display:grid;grid-template-rows:12px 22px;height:34px;justify-items:center}
-.trip.is-past{opacity:.35}
+.trip.is-past .trip-time,.trip.is-past .trip-stop{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+.trip.is-next .trip-time{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.trip.is-next .trip-stop{color:var(--navy)}
 .trip-stop{align-self:start;color:inherit;font-size:10px;font-weight:800;letter-spacing:.02em}
 .trip-time{align-self:end;font-size:22px;font-weight:780;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .trip-time sup{margin-left:1px;font-size:8px;vertical-align:super}
@@ -77,6 +79,8 @@ a{color:inherit}
 .page-footer{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);color:var(--muted);font-size:10px;line-height:1.5}
 .page-footer p{margin:0}
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:8px;top:-48px;z-index:100;padding:8px 12px;border-radius:4px;background:var(--navy);color:#fff;font-size:13px;text-decoration:none}
+.skip-link:focus{top:8px}
 a:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 @media(max-width:680px){
   body{background:var(--surface)}
@@ -112,6 +116,5 @@ a:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
   .timetable-shell{width:auto;margin:0;padding:0;border:0;border-radius:0}
   .topbar,.direction-switch,.page-actions{display:none}
   .hour-row{break-inside:avoid}
-  .trip.is-past{opacity:1}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }

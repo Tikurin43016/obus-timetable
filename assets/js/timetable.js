@@ -9,6 +9,10 @@ const CALENDAR_DESCRIPTIONS={
 const timetableRoot=document.querySelector("#timetable");
 const legendRoot=document.querySelector("#legend");
 const direction=document.body.dataset.direction;
+const statusRoot=document.querySelector("#timetable-status");
+let highlightTimeout=null;
+let highlightInterval=null;
+let highlightListenersBound=false;
 
 main().catch(error=>{
   console.error(error);
@@ -17,13 +21,17 @@ main().catch(error=>{
 
 async function main(){
   if(direction!=="S2K"&&direction!=="K2S") throw new Error("Unknown direction");
-  const data=await loadData();
-  if(!Array.isArray(data.S2K)||!Array.isArray(data.K2S)) throw new Error("Invalid timetable data");
-  const trips=data[direction].slice().sort((a,b)=>toMin(a.display_time)-toMin(b.display_time));
-  renderTimetable(data,trips);
-  renderLegend(data,trips);
-  updateCurrentHour();
-  window.setInterval(updateCurrentHour,60000);
+  try{
+    const data=await loadData();
+    if(!Array.isArray(data.S2K)||!Array.isArray(data.K2S)) throw new Error("Invalid timetable data");
+    const trips=data[direction].slice().sort((a,b)=>toMin(a.display_time)-toMin(b.display_time));
+    renderTimetable(data,trips);
+    renderLegend(data,trips);
+  }catch(error){
+    console.error(error);
+    renderError("時刻表を読み込めませんでした。しばらくしてから再読み込みしてください。");
+  }
+  startHighlightTimer();
 }
 
 async function loadData(){
@@ -89,6 +97,26 @@ function nowInTokyo(){
   return {hour,minutes:hour*60+minute};
 }
 
+function startHighlightTimer(){
+  updateCurrentHour();
+  window.clearTimeout(highlightTimeout);
+  window.clearInterval(highlightInterval);
+
+  const now=new Date();
+  const delay=60000-(now.getSeconds()*1000+now.getMilliseconds())+100;
+  highlightTimeout=window.setTimeout(()=>{
+    updateCurrentHour();
+    highlightInterval=window.setInterval(updateCurrentHour,60000);
+  },delay);
+
+  if(highlightListenersBound) return;
+  highlightListenersBound=true;
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden) updateCurrentHour();
+  });
+  window.addEventListener("pageshow",()=>updateCurrentHour());
+}
+
 function updateCurrentHour(){
   const {hour,minutes}=nowInTokyo();
 
@@ -97,8 +125,15 @@ function updateCurrentHour(){
     row.classList.toggle("current-hour",rowHour===hour);
   }
 
+  if(statusRoot) statusRoot.textContent="現在"+hour+"時台の便をハイライトしています。";
+
+  let nextMarked=false;
   for(const item of timetableRoot.querySelectorAll(".trip[data-time]")){
-    item.classList.toggle("is-past",toMin(item.dataset.time)<minutes);
+    const isPast=toMin(item.dataset.time)<minutes;
+    item.classList.toggle("is-past",isPast);
+    const isNext=!nextMarked&&!isPast;
+    item.classList.toggle("is-next",isNext);
+    if(isNext) nextMarked=true;
   }
 }
 

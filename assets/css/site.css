@@ -15,6 +15,7 @@ html{background:var(--page);color:var(--ink)}
 body{margin:0;min-width:320px;min-height:100vh;background:var(--page)}
 a{color:inherit}
 .landing{display:flex;width:min(980px,calc(100% - 40px));margin:auto;padding:30px 0 24px;flex-direction:column}
+.landing>h1{margin:0 0 12px;font-size:24px;font-weight:850;color:var(--navy)}
 .site-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
 .header-actions{display:flex;align-items:center;gap:8px}
 .departure-link{display:inline-flex;align-items:center;min-height:32px;padding:6px 12px;border:1px solid var(--navy);border-radius:4px;background:var(--navy);color:#fff;font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap}
@@ -45,6 +46,8 @@ a{color:inherit}
 .access-guide summary{width:fit-content;cursor:pointer;font-size:12px;font-weight:700}
 .access-guide[open] summary{margin-bottom:6px}
 .access-guide[open] p{max-width:70em;margin:6px 0;font-size:12px;line-height:1.8}
+.skip-link{position:absolute;left:8px;top:-48px;z-index:100;padding:8px 12px;border-radius:4px;background:var(--navy);color:#fff;font-size:13px;text-decoration:none}
+.skip-link:focus{top:8px}
 a:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 
 @media(max-width:700px){
@@ -70,6 +73,8 @@ a:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
 }
 @media(max-width:420px){
   .landing{width:calc(100% - 20px)}
+  .site-header{flex-wrap:wrap}
+  .header-actions{flex-wrap:wrap}
   .brand{font-size:22px}
   .route-visual{gap:6px}
   .place{font-size:24px}

@@ -59,8 +59,7 @@
   close.className = "migration-dialog__close";
   close.textContent = "閉じる";
 
-  close.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => {
+  const markSeen = () => {
     try {
       window.localStorage.setItem(seenKey, "1");
     } catch {
@@ -71,6 +70,23 @@
     } catch {
       // Dismissal should work even without storage access.
     }
+  };
+
+  const closeDialog = () => {
+    if (typeof dialog.close === "function") dialog.close();
+    else {
+      markSeen();
+      dialog.remove();
+    }
+  };
+
+  close.addEventListener("click", closeDialog);
+  dialog.addEventListener("click", e => {
+    // Clicking the backdrop lands on the dialog element itself.
+    if (e.target === dialog) closeDialog();
+  });
+  dialog.addEventListener("close", () => {
+    markSeen();
     dialog.remove();
   });
 
