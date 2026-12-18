@@ -19,3 +19,6 @@
 
 /obus_2026_kosen_k2s.pdf
   Link: <https://nitocbus.pages.dev/obus_2026_kosen_k2s>; rel="canonical"
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

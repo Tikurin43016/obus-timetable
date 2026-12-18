@@ -9,12 +9,17 @@ on:
       - .github/workflows/build-pdfs.yml
   workflow_dispatch:
 
+concurrency:
+  group: build-pdfs-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
 jobs:
   generate:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out timetable branch
         uses: actions/checkout@v4
@@ -33,12 +38,15 @@ jobs:
         run: |
           python scripts/generate-pdfs.py
           python - <<'PY'
-          import fitz
+          import fitz, json
+          with open("obus_2026_kosen.json", encoding="utf-8") as f:
+              y, m, d = (int(part) for part in json.load(f)["effective_from"].split("-"))
+          revision = f"{y}年{m}月{d}日改正"
           for p in ("obus_2026_kosen_s2k.pdf", "obus_2026_kosen_k2s.pdf"):
               pdf = fitz.open(p)
               assert len(pdf) == 1, f"{p} has {len(pdf)} pages (expected A4 single sheet)"
               text = pdf[0].get_text()
-              for phrase in ("NITOCバスナビ", "2026年10月1日改正", "nitocbus.pages.dev"):
+              for phrase in ("NITOCバスナビ", revision, "nitocbus.pages.dev"):
                   assert phrase in text, f"{p} missing {phrase}"
               print(p, "OK")
           PY

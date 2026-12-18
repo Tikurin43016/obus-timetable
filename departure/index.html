@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10142f">
   <meta name="description" content="小山駅東口から小山高専へ向かうおーバスの次の便を、時刻表に基づいて案内。高岳線・城東中久喜線・桑東部絹路線に対応。実際の遅延・運行位置は反映していません。">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../assets/css/departure.css?v=20261007-security">
+  <link rel="stylesheet" href="../assets/css/departure.css?v=20261217-1">
   <title>小山駅東口 → 小山高専のバス発車標｜NITOCバスナビ</title>
   <link rel="canonical" href="https://nitocbus.pages.dev/departure/">
   <meta property="og:type" content="website">
@@ -15,38 +15,39 @@
   <meta property="og:title" content="小山駅東口 → 小山高専のバス発車標｜NITOCバスナビ">
   <meta property="og:description" content="小山駅東口から小山高専へ向かうおーバスの次の便を、時刻表に基づいて案内。高岳線・城東中久喜線・桑東部絹路線に対応。実際の遅延・運行位置は反映していません。">
   <meta property="og:url" content="https://nitocbus.pages.dev/departure/">
-  <script defer src="../assets/js/departure.js?v=20261007-security"></script>
-  <link rel="stylesheet" href="../assets/css/migration-notice.css">
-  <script defer src="../assets/js/migration-notice.js"></script>
+  <script defer src="../assets/js/departure.js?v=20261217-1"></script>
+  <link rel="stylesheet" href="../assets/css/migration-notice.css?v=20261217-1">
+  <script defer src="../assets/js/migration-notice.js?v=20261217-1"></script>
 </head>
 <body data-direction="S2K" data-data-url="../obus_2026_kosen.json">
+  <a class="skip-link" href="#board-heading">発車案内へスキップ</a>
   <main class="departure-board">
-    <header class="board-topbar">
+    <header class="board-topbar" role="banner">
       <div class="station-heading">
         <div class="board-links">
-          <a class="back-link" href="../" aria-label="NITOCバスナビトップへ戻る">← 時刻表</a>
-          <a class="switch-link" href="./k2s/" aria-label="小山高専から小山駅東口方面の発車案内へ切り替える">逆方向</a>
+          <a class="back-link" href="../" aria-label="← 時刻表 トップへ戻る">← 時刻表</a>
+          <a class="switch-link" href="./k2s/" aria-label="逆方向 もう一方の発車標へ">逆方向</a>
         </div>
         <div>
           <h1>小山駅東口</h1>
-          <p>Oyama Sta. East Exit</p>
+          <p lang="en">Oyama Sta. East Exit</p>
         </div>
       </div>
 
       <div class="direction-heading">
         <strong>小山高専方面</strong>
         <span>非公式</span>
-        <small>for Oyama KOSEN</small>
+        <small lang="en">for Oyama KOSEN</small>
       </div>
 
-      <div class="clock-panel" aria-label="現在時刻">
-        <time id="clock" datetime="">--:--:--</time>
+      <div class="clock-panel" role="group" aria-label="現在時刻">
+        <time id="clock">--:--:--</time>
         <span id="today">----/--/--</span>
       </div>
     </header>
 
     <section class="board-panel" aria-labelledby="board-heading">
-      <h2 id="board-heading" class="visually-hidden">小山高専方面の次の発車</h2>
+      <h2 id="board-heading" class="visually-hidden" tabindex="-1">小山高専方面の次の発車</h2>
 
       <div class="board-columns" aria-hidden="true">
         <span>路線 <small>Route</small></span>
@@ -54,12 +55,14 @@
         <span>発車時刻 <small>Dep. Time</small></span>
       </div>
 
-      <div id="departures" class="departures" aria-live="polite">
+      <div id="departures" class="departures">
         <div class="loading-message">発車時刻を読み込んでいます…</div>
       </div>
+      <p id="board-status" class="visually-hidden" role="status"></p>
+      <noscript><p class="empty-message">発車標の表示にはJavaScriptが必要です。<a href="../obus_2026_kosen_s2k">時刻表はこちら</a></p></noscript>
     </section>
 
-    <footer class="board-footer">
+    <footer class="board-footer" role="contentinfo">
       <span class="notice-label">お知らせ</span>
       <div class="notice-viewport">
         <div id="notice-track" class="notice-track">

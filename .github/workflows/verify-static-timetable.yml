@@ -1,0 +1,17 @@
+name: Verify static timetables in sync
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/generate-timetables.mjs
+      - run: git diff --exit-code obus_2026_kosen_s2k.html obus_2026_kosen_k2s.html

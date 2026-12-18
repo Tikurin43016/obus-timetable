@@ -9,6 +9,12 @@ const CALENDAR_DESCRIPTIONS={
 const timetableRoot=document.querySelector("#timetable");
 const legendRoot=document.querySelector("#legend");
 const direction=document.body.dataset.direction;
+const statusRoot=document.querySelector("#timetable-status");
+let highlightTimeout=null;
+let highlightInterval=null;
+let highlightListenersBound=false;
+let calendars=null;
+let holidays=new Set();
 
 main().catch(error=>{
   console.error(error);
@@ -17,13 +23,19 @@ main().catch(error=>{
 
 async function main(){
   if(direction!=="S2K"&&direction!=="K2S") throw new Error("Unknown direction");
-  const data=await loadData();
-  if(!Array.isArray(data.S2K)||!Array.isArray(data.K2S)) throw new Error("Invalid timetable data");
-  const trips=data[direction].slice().sort((a,b)=>toMin(a.display_time)-toMin(b.display_time));
-  renderTimetable(data,trips);
-  renderLegend(data,trips);
-  updateCurrentHour();
-  window.setInterval(updateCurrentHour,60000);
+  try{
+    const data=await loadData();
+    if(!Array.isArray(data.S2K)||!Array.isArray(data.K2S)) throw new Error("Invalid timetable data");
+    calendars=data.calendars??null;
+    holidays=new Set(data.public_holidays??[]);
+    const trips=data[direction].slice().sort((a,b)=>toMin(a.display_time)-toMin(b.display_time));
+    renderTimetable(data,trips);
+    renderLegend(data,trips);
+  }catch(error){
+    console.error(error);
+    renderError("時刻表を読み込めませんでした。しばらくしてから再読み込みしてください。");
+  }
+  startHighlightTimer();
 }
 
 async function loadData(){
@@ -80,25 +92,86 @@ function renderTimetable(data,trips){
 function nowInTokyo(){
   const parts=new Intl.DateTimeFormat("en-US",{
     timeZone:"Asia/Tokyo",
+    year:"numeric",
+    month:"2-digit",
+    day:"2-digit",
     hour:"2-digit",
     minute:"2-digit",
     hourCycle:"h23"
   }).formatToParts(new Date());
+  const year=Number(parts.find(part=>part.type==="year").value);
+  const month=Number(parts.find(part=>part.type==="month").value);
+  const day=Number(parts.find(part=>part.type==="day").value);
   const hour=Number(parts.find(part=>part.type==="hour").value);
   const minute=Number(parts.find(part=>part.type==="minute").value);
-  return {hour,minutes:hour*60+minute};
+  const weekday=new Date(Date.UTC(year,month-1,day)).getUTCDay();
+  return {year,month,day,hour,weekday,minutes:hour*60+minute};
+}
+
+function dateKey(date){
+  return [
+    String(date.year).padStart(4,"0"),
+    String(date.month).padStart(2,"0"),
+    String(date.day).padStart(2,"0")
+  ].join("-");
+}
+
+// Same service-day determination as departure.js and watch.js:
+// weekday list, excluded month-days, and public-holiday exclusion.
+function runsOnDate(calendarId,date){
+  const calendar=calendars?.[calendarId];
+  if(!calendar) return false;
+
+  const weekday=date.weekday===0?7:date.weekday;
+  if(Array.isArray(calendar.weekdays)&&!calendar.weekdays.includes(weekday)) return false;
+
+  const monthDay=String(date.month).padStart(2,"0")+"-"+String(date.day).padStart(2,"0");
+  if(Array.isArray(calendar.excluded_month_days)&&calendar.excluded_month_days.includes(monthDay)) return false;
+
+  if(calendar.public_holidays===false&&holidays.has(dateKey(date))) return false;
+
+  return true;
+}
+
+function startHighlightTimer(){
+  updateCurrentHour();
+  window.clearTimeout(highlightTimeout);
+  window.clearInterval(highlightInterval);
+
+  const now=new Date();
+  const delay=60000-(now.getSeconds()*1000+now.getMilliseconds())+100;
+  highlightTimeout=window.setTimeout(()=>{
+    updateCurrentHour();
+    highlightInterval=window.setInterval(updateCurrentHour,60000);
+  },delay);
+
+  if(highlightListenersBound) return;
+  highlightListenersBound=true;
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden) updateCurrentHour();
+  });
+  window.addEventListener("pageshow",()=>updateCurrentHour());
 }
 
 function updateCurrentHour(){
-  const {hour,minutes}=nowInTokyo();
+  const now=nowInTokyo();
+  const {hour,minutes}=now;
 
   for(const row of timetableRoot.querySelectorAll(".hour-row")){
     const rowHour=Number(row.querySelector(".hour")?.textContent);
     row.classList.toggle("current-hour",rowHour===hour);
   }
 
+  if(statusRoot) statusRoot.textContent="現在"+hour+"時台の便をハイライトしています。";
+
+  const today={year:now.year,month:now.month,day:now.day,weekday:now.weekday};
+  let nextMarked=false;
   for(const item of timetableRoot.querySelectorAll(".trip[data-time]")){
-    item.classList.toggle("is-past",toMin(item.dataset.time)<minutes);
+    const isPast=toMin(item.dataset.time)<minutes;
+    item.classList.toggle("is-past",isPast);
+    const isNext=!nextMarked&&!isPast&&runsOnDate(item.dataset.calendar,today);
+    item.classList.toggle("is-next",isNext);
+    if(isNext) nextMarked=true;
   }
 }
 
@@ -113,6 +186,7 @@ function createTrip(data,trip){
   item.className=showStop?"trip has-stop":"trip";
   item.dataset.route=trip.route_id;
   item.dataset.time=trip.display_time;
+  item.dataset.calendar=trip.calendar_id;
   item.setAttribute("role","listitem");
   item.setAttribute(
     "aria-label",
