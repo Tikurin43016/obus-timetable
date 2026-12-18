@@ -28,7 +28,7 @@ function renderTimetable(data,direction){
       const minute=trip.display_time.split(":")[1], mark=CALENDAR_MARKS[trip.calendar_id]??"";
       const showStop=trip.route_id==="kuwa";
       const aria=[trip.display_time,stop?.name??trip.college_stop_id,CALENDAR_DESCRIPTIONS[trip.calendar_id]??""].filter(Boolean).join("、");
-      rows.push(`    <div class="trip${showStop?" has-stop":""}" data-route="${escapeHtml(trip.route_id)}" data-time="${escapeHtml(trip.display_time)}" role="listitem" aria-label="${escapeHtml(aria)}">${showStop?`<span class="trip-stop">${escapeHtml(label)}</span>`:""}<span class="trip-time">${escapeHtml(minute)}${mark?`<sup>${escapeHtml(mark)}</sup>`:""}</span></div>`);
+      rows.push(`    <div class="trip${showStop?" has-stop":""}" data-route="${escapeHtml(trip.route_id)}" data-time="${escapeHtml(trip.display_time)}" data-calendar="${escapeHtml(trip.calendar_id)}" role="listitem" aria-label="${escapeHtml(aria)}">${showStop?`<span class="trip-stop">${escapeHtml(label)}</span>`:""}<span class="trip-time">${escapeHtml(minute)}${mark?`<sup>${escapeHtml(mark)}</sup>`:""}</span></div>`);
     }
     rows.push("  </div>\n</div>");
   }
