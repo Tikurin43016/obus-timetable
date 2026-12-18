@@ -3,6 +3,12 @@
 body{margin:0;background:radial-gradient(circle at 50% -10%,#e8ecff,transparent 28rem),#fff}
 .watch{width:100%;max-width:440px;margin:auto;text-align:center}
 .watch-screen{height:100vh;height:100svh;min-height:200px;max-height:440px;display:grid;grid-template-rows:16% 58% 26%;padding:0 10%}
+/* ダイヤ改正のプレビュー注記(#preview-note)は固定3行の.watch-screen外（「そのあとの便」一覧の直前）へ表示する。
+   画面内では見出し直下の.preview-flagで存在を知らせるが、これは:has対応ブラウザのみの追加表示であり、
+   :has非対応でもグリッドは常に3行のままなので方向切替ボタンが画面外へ落ちることはない。 */
+.preview-flag{display:none;width:fit-content;margin:2px auto 0;padding:0 8px;border-radius:999px;background:#fff4d6;color:#7a4d00;font-size:clamp(10px,4vw,12px);line-height:1.1;font-weight:650}
+.watch:has(#preview-note:not([hidden])) .preview-flag{display:block}
+#preview-note{margin:0 0 12px;padding:8px 10px;border-radius:8px;background:#fff4d6;color:#7a4d00;font-size:12px;line-height:1.45;font-weight:650;text-align:left}
 .watch-heading{align-self:end}
 h1{font-size:clamp(16px,8vw,28px);line-height:1.15;font-weight:700;margin:0}
 .watch-now{margin:0 0 12px;font-size:13px;color:#59636e}
